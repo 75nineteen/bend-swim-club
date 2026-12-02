@@ -521,37 +521,53 @@ if (document.readyState === "loading") {
 }
 
 
-// === BSC Thanksgiving Practice Schedule (automatic expiration) ===
-BSC.hideExpiredThanksgivingSchedule = function () {
-  var schedule = document.querySelector(".bsc-thanksgiving-schedule");
-  if (!schedule) return;
+// === BSC Special Practice Schedule (automatic expiration) ===
+BSC.enableSpecialScheduleExpiration = function () {
+  var schedules = document.querySelectorAll(".bsc-special-schedule");
+  if (!schedules.length || BSC.specialScheduleExpirationReady) return;
 
-  var endDateClass = Array.from(schedule.classList).find(function (className) {
-    return /^bsc-schedule-through-\d{4}-\d{2}-\d{2}$/.test(className);
-  });
-  if (!endDateClass) return;
+  BSC.specialScheduleExpirationReady = true;
 
-  var endDate = endDateClass.slice("bsc-schedule-through-".length);
-  var parts = new Intl.DateTimeFormat("en-CA", {
+  var formatter = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Los_Angeles",
     year: "numeric",
     month: "2-digit",
     day: "2-digit"
-  }).formatToParts(new Date());
-
-  var date = {};
-  parts.forEach(function (part) {
-    date[part.type] = part.value;
   });
 
-  var today = date.year + "-" + date.month + "-" + date.day;
-  if (today > endDate) {
-    schedule.style.display = "none";
+  function hideExpiredSchedules() {
+    var date = {};
+
+    formatter.formatToParts(new Date()).forEach(function (part) {
+      date[part.type] = part.value;
+    });
+
+    var today = date.year + "-" + date.month + "-" + date.day;
+
+    schedules.forEach(function (schedule) {
+      var endDateClass = Array.from(schedule.classList).find(function (className) {
+        return /^bsc-schedule-through-\d{4}-\d{2}-\d{2}$/.test(className);
+      });
+
+      if (!endDateClass) return;
+
+      var endDate = endDateClass.slice("bsc-schedule-through-".length);
+
+      if (today > endDate) {
+        schedule.style.display = "none";
+      }
+    });
   }
+
+  hideExpiredSchedules();
+  window.setInterval(hideExpiredSchedules, 60000);
 };
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", BSC.hideExpiredThanksgivingSchedule);
+  document.addEventListener(
+    "DOMContentLoaded",
+    BSC.enableSpecialScheduleExpiration
+  );
 } else {
-  BSC.hideExpiredThanksgivingSchedule();
+  BSC.enableSpecialScheduleExpiration();
 }
