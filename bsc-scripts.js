@@ -521,10 +521,10 @@ if (document.readyState === "loading") {
 }
 
 
-// === BSC Special Practice Schedule (automatic expiration) ===
+// === BSC Special Practice Schedules (automatic display dates) ===
 BSC.enableSpecialScheduleExpiration = function () {
-  var schedules = document.querySelectorAll(".bsc-special-schedule");
-  if (!schedules.length || BSC.specialScheduleExpirationReady) return;
+  if (BSC.specialScheduleExpirationReady) return;
+  if (!document.querySelector(".bsc-special-schedule")) return;
 
   BSC.specialScheduleExpirationReady = true;
 
@@ -535,7 +535,7 @@ BSC.enableSpecialScheduleExpiration = function () {
     day: "2-digit"
   });
 
-  function hideExpiredSchedules() {
+  function updateSchedules() {
     var date = {};
 
     formatter.formatToParts(new Date()).forEach(function (part) {
@@ -544,23 +544,34 @@ BSC.enableSpecialScheduleExpiration = function () {
 
     var today = date.year + "-" + date.month + "-" + date.day;
 
-    schedules.forEach(function (schedule) {
-      var endDateClass = Array.from(schedule.classList).find(function (className) {
-        return /^bsc-schedule-through-\d{4}-\d{2}-\d{2}$/.test(className);
+    document.querySelectorAll(".bsc-special-schedule").forEach(function (schedule) {
+      var startDate = "";
+      var endDate = "";
+
+      Array.from(schedule.classList).forEach(function (className) {
+        if (/^bsc-schedule-from-\d{4}-\d{2}-\d{2}$/.test(className)) {
+          startDate = className.slice("bsc-schedule-from-".length);
+        }
+
+        if (/^bsc-schedule-through-\d{4}-\d{2}-\d{2}$/.test(className)) {
+          endDate = className.slice("bsc-schedule-through-".length);
+        }
       });
 
-      if (!endDateClass) return;
+      var outsideWindow =
+        (startDate !== "" && today < startDate) ||
+        (endDate !== "" && today > endDate);
 
-      var endDate = endDateClass.slice("bsc-schedule-through-".length);
-
-      if (today > endDate) {
-        schedule.style.display = "none";
-      }
+      schedule.classList.toggle("bsc-schedule-outside-window", outsideWindow);
     });
   }
 
-  hideExpiredSchedules();
-  window.setInterval(hideExpiredSchedules, 60000);
+  updateSchedules();
+  window.setInterval(updateSchedules, 60000);
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) updateSchedules();
+  });
 };
 
 if (document.readyState === "loading") {
