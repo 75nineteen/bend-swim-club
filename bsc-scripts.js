@@ -582,3 +582,131 @@ if (document.readyState === "loading") {
 } else {
   BSC.enableSpecialScheduleExpiration();
 }
+
+// === BSC Event Schedule (automatic upcoming event cards) ===
+BSC.enableUpcomingEventCards = function () {
+  var root = document.querySelector(".fall-schedule-page");
+  if (!root || root.dataset.upcomingEventsReady) return;
+
+  var grid = root.querySelector(".schedule-callouts");
+  if (!grid) return;
+
+  root.dataset.upcomingEventsReady = "true";
+
+  var months = [
+    "january", "february", "march", "april",
+    "may", "june", "july", "august",
+    "september", "october", "november", "december"
+  ];
+
+  var seasonYear = Number(
+    root.querySelector("h1").textContent.match(/\d{4}/)[0]
+  );
+
+  var formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+
+  function dateKey(year, month, day) {
+    return year + "-" +
+      String(month + 1).padStart(2, "0") + "-" +
+      String(day).padStart(2, "0");
+  }
+
+  function parseDateRange(text, year) {
+    var match = text.trim().match(
+      /^([a-z]+)\s+(\d+)(?:st|nd|rd|th)?(?:\s*[-–—]\s*(?:([a-z]+)\s+)?(\d+)(?:st|nd|rd|th)?)?$/i
+    );
+
+    if (!match) return null;
+
+    var startMonth = months.indexOf(match[1].toLowerCase());
+    var endMonth = match[3]
+      ? months.indexOf(match[3].toLowerCase())
+      : startMonth;
+
+    if (startMonth < 0 || endMonth < 0) return null;
+
+    var endYear = year + (endMonth < startMonth ? 1 : 0);
+
+    return {
+      start: dateKey(year, startMonth, Number(match[2])),
+      end: dateKey(endYear, endMonth, Number(match[4] || match[2]))
+    };
+  }
+
+  function updateEvents() {
+    var parts = {};
+
+    formatter.formatToParts(new Date()).forEach(function (part) {
+      parts[part.type] = part.value;
+    });
+
+    var today = parts.year + "-" + parts.month + "-" + parts.day;
+    var events = [];
+
+    root.querySelectorAll(".schedule-month").forEach(function (month) {
+      var heading = month.querySelector(".month-heading");
+      var yearMatch = heading.textContent.match(/\d{4}/);
+      var year = yearMatch ? Number(yearMatch[0]) : seasonYear;
+
+      month.querySelectorAll(".fall-schedule-table tbody tr")
+        .forEach(function (row) {
+          var cells = row.querySelectorAll("td");
+          if (cells.length < 3) return;
+
+          var dates = parseDateRange(cells[0].textContent, year);
+
+          if (dates && dates.end >= today) {
+            events.push({
+              start: dates.start,
+              date: cells[0].textContent.trim(),
+              name: cells[1].textContent.trim(),
+              location: cells[2].textContent.trim()
+            });
+          }
+        });
+    });
+
+    events.sort(function (a, b) {
+      return a.start.localeCompare(b.start);
+    });
+
+    grid.textContent = "";
+
+    events.slice(0, 3).forEach(function (event) {
+      var card = document.createElement("div");
+      card.className = "schedule-callout";
+
+      var date = document.createElement("span");
+      date.className = "callout-date";
+      date.textContent = event.date;
+
+      var name = document.createElement("strong");
+      name.textContent = event.name;
+
+      var location = document.createElement("span");
+      location.textContent = event.location;
+
+      card.append(date, name, location);
+      grid.appendChild(card);
+    });
+
+    grid.style.display = events.length ? "" : "none";
+  }
+
+  updateEvents();
+  window.setInterval(updateEvents, 60000);
+};
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    BSC.enableUpcomingEventCards
+  );
+} else {
+  BSC.enableUpcomingEventCards();
+}
