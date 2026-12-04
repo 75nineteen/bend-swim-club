@@ -764,7 +764,8 @@ BSC.enableScheduleMonthCollapse = function () {
 
     function update() {
       table.style.display = collapsed ? "none" : "";
-      indicator.textContent = collapsed ? " ＋" : " −";
+      indicator.className = "month-toggle-label";
+      indicator.textContent = collapsed ? " (expand)" : " (collapse)";
       heading.setAttribute("aria-expanded", String(!collapsed));
     }
 
