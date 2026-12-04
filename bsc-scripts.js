@@ -710,3 +710,87 @@ if (document.readyState === "loading") {
 } else {
   BSC.enableUpcomingEventCards();
 }
+
+// === BSC Event Schedule (collapsible past months) ===
+BSC.enableScheduleMonthCollapse = function () {
+  var root = document.querySelector(".fall-schedule-page");
+  if (!root || root.dataset.monthCollapseReady) return;
+
+  root.dataset.monthCollapseReady = "true";
+
+  var months = [
+    "january", "february", "march", "april",
+    "may", "june", "july", "august",
+    "september", "october", "november", "december"
+  ];
+
+  var seasonYear = Number(
+    root.querySelector("h1").textContent.match(/\d{4}/)[0]
+  );
+
+  var parts = {};
+
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit"
+  }).formatToParts(new Date()).forEach(function (part) {
+    parts[part.type] = part.value;
+  });
+
+  var currentMonth = Number(parts.year) * 12 + Number(parts.month) - 1;
+
+  root.querySelectorAll(".schedule-month").forEach(function (section) {
+    var heading = section.querySelector(".month-heading");
+    var table = section.querySelector(".table-scroll");
+
+    if (!heading || !table) return;
+
+    var label = heading.textContent.trim();
+    var month = months.indexOf(label.split(/\s+/)[0].toLowerCase());
+    var yearMatch = label.match(/\d{4}/);
+    var year = yearMatch ? Number(yearMatch[0]) : seasonYear;
+
+    if (month < 0) return;
+
+    var collapsed = year * 12 + month < currentMonth;
+
+    var indicator = document.createElement("span");
+    heading.appendChild(indicator);
+
+    heading.setAttribute("role", "button");
+    heading.setAttribute("tabindex", "0");
+    heading.style.cursor = "pointer";
+
+    function update() {
+      table.style.display = collapsed ? "none" : "";
+      indicator.textContent = collapsed ? " ＋" : " −";
+      heading.setAttribute("aria-expanded", String(!collapsed));
+    }
+
+    function toggle() {
+      collapsed = !collapsed;
+      update();
+    }
+
+    heading.addEventListener("click", toggle);
+
+    heading.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        toggle();
+      }
+    });
+
+    update();
+  });
+};
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    BSC.enableScheduleMonthCollapse
+  );
+} else {
+  BSC.enableScheduleMonthCollapse();
+}
